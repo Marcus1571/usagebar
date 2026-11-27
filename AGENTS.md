@@ -33,7 +33,7 @@ reference: [KB.md](KB.md); state: [STATUS.md](STATUS.md).
   response shape gets a self-test built from a real response shape (with values anonymised).
 - **Energy is a feature:** no observers that can re-trigger rendering, no work while the
   popover is closed, timers with tolerance. Check idle CPU after UI changes (the 0.1.1 bug).
-- **Releases** follow USER.md's release sequence: bump `CFBundleShortVersionString` in
+- **Releases** follow `GOVERNANCE.md`'s "Release sequence": bump `CFBundleShortVersionString` in
   `scripts/build-app.sh`, CHANGELOG section, tag, `gh release create`, push.
 
 - **Public distribution additions since v0.6.0** (mirroring diskled-plus and
