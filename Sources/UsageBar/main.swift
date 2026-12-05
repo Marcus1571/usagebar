@@ -175,6 +175,7 @@ if args.contains("--selftest") {
         for p in Provider.allCases {
             let s = store.states[p]
             print("== \(p.title)\(s?.snapshot?.plan.map { " (\($0))" } ?? "")")
+            if let b = s?.snapshot?.balance { print("   Credit           \(moneyText(b)) left") }
             for w in s?.snapshot?.windows ?? [] {
                 print(String(format: "   %-16@ used %5.1f%%  left %5.1f%%  %@", w.label as NSString, w.usedPercent, w.leftPercent, resetText(w.resetsAt) as NSString))
             }

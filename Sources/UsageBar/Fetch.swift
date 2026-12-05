@@ -1,7 +1,9 @@
 import Foundation
+import Security
 
-// READ-ONLY by design: this file never writes a token, a Keychain item or any provider
-// config. Rotating refresh tokens are shared with the official CLIs, so a second program
+// READ-ONLY by design: this file never writes a provider's token, Keychain item or config.
+// The one exception is UsageBar's OWN Keychain item (OwnKeychain) for an API key the user pastes
+// in Settings, for providers with no CLI login to read (GonkaRouter). Rotating refresh tokens are shared with the official CLIs, so a second program
 // refreshing them can sign the CLI out. When a login is stale we either wait for the CLI
 // to renew it (Claude) or ask the CLI itself to renew it (Grok), never do it ourselves.
 
@@ -375,6 +377,70 @@ enum Copilot {
     }
 }
 
+// MARK: - UsageBar's own Keychain item
+
+/// A generic-password item owned by UsageBar, for a key the user pasted in Settings. Never shared with a CLI.
+struct OwnKeychain: Sendable {
+    let account: String
+    private var query: [String: Any] {
+        [kSecClass as String: kSecClassGenericPassword, kSecAttrService as String: "UsageBar", kSecAttrAccount as String: account]
+    }
+
+    func read() -> String? {
+        var q = query
+        q[kSecReturnData as String] = true
+        var out: CFTypeRef?
+        guard SecItemCopyMatching(q as CFDictionary, &out) == errSecSuccess, let d = out as? Data else { return nil }
+        let v = String(decoding: d, as: UTF8.self)
+        return v.isEmpty ? nil : v
+    }
+
+    /// An empty value removes the item.
+    @discardableResult
+    func save(_ value: String) -> Bool {
+        SecItemDelete(query as CFDictionary)
+        let v = value.trimmingCharacters(in: .whitespacesAndNewlines)
+        if v.isEmpty { return true }
+        var q = query
+        q[kSecValueData as String] = Data(v.utf8)
+        return SecItemAdd(q as CFDictionary, nil) == errSecSuccess
+    }
+}
+
+// MARK: - GonkaRouter
+
+enum GonkaRouter {
+    /// Undocumented (the dashboard's own call), but it accepts the `sk-` API key.
+    static let url = "https://api.gonkarouter.io/api/me"
+
+    static let keychain = OwnKeychain(account: "gonkarouter-api-key")
+    static func readKey() -> String? { keychain.read() }
+
+    static func fetch() async throws -> Snapshot {
+        guard let key = readKey() else { throw Failure("No API key: paste one in Settings", notSignedIn: true) }
+        let (status, data) = try await Http.get(url, ["Authorization": "Bearer \(key)"])
+        switch status {
+        case 200..<300: return try parse(data)
+        case 401, 403: throw Failure("GonkaRouter key is invalid")
+        case 429: throw Failure("Rate limited: will retry")
+        default: throw Failure("GonkaRouter returned HTTP \(status)")
+        }
+    }
+
+    /// A prepaid USDT balance; a daily token limit (0 = none) becomes a window when set.
+    static func parse(_ data: Data) throws -> Snapshot {
+        guard let root = jsonObject(data), let usdt = (root["balance"] as? [String: Any])?["USDT"],
+              let balance = Double("\(usdt)") else { throw Failure("Unexpected GonkaRouter response") }
+        var windows: [UsageWindow] = []
+        let chat = (root["usage"] as? [String: Any])?["chat"] as? [String: Any]
+        if let limit = num(chat?["daily_token_limit"]), limit > 0 {
+            let used = num(chat?["daily_token_used"]) ?? 0
+            windows.append(UsageWindow(label: "Daily tokens", usedPercent: used / limit * 100, resetsAt: nil))
+        }
+        return Snapshot(plan: nil, windows: windows, balance: balance)
+    }
+}
+
 /// "max_5x" -> "Max 5x" (only the first letter of each word, so "5x" is not turned into "5X").
 func prettyPlan(_ raw: String) -> String {
     raw.split(whereSeparator: { $0 == "_" || $0 == " " })
@@ -389,5 +455,6 @@ func fetch(_ p: Provider) async throws -> Snapshot {
     case .grok: try await Grok.fetch()
     case .opencodeGo: try await OpenCodeGo.fetch()
     case .copilot: try await Copilot.fetch()
+    case .gonkaRouter: try await GonkaRouter.fetch()
     }
 }
