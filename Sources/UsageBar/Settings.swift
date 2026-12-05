@@ -4,6 +4,8 @@ import SwiftUI
 /// preview is the real label component drawn with the current data, so style choices are honest.
 struct SettingsView: View {
     @ObservedObject var store: Store
+    @State private var gonkaKey = ""
+    @State private var gonkaSaved = GonkaRouter.readKey() != nil
     var onCheckForUpdates: (() -> Void)? = nil   // present only in packaged builds (Sparkle)
 
     private var visibleCount: Int {
@@ -45,6 +47,17 @@ struct SettingsView: View {
                     .disabled(store.hiddenProviders.contains(p) == false && visibleCount == 1)   // never blank the menu bar
                 }
             }
+            Section("GonkaRouter") {
+                HStack {
+                    SecureField("API key", text: $gonkaKey,
+                                prompt: Text(gonkaSaved ? "Key saved: paste a new one to replace it" : "API key (sk-…)"))
+                        .labelsHidden().textFieldStyle(.roundedBorder)
+                    Button("Save") { saveGonkaKey(gonkaKey) }.disabled(gonkaKey.isEmpty)
+                    if gonkaSaved { Button("Remove") { saveGonkaKey("") } }
+                }
+                Text("Stored only in this Mac's Keychain and sent only to api.gonkarouter.io.")
+                    .font(.caption).foregroundStyle(.secondary)
+            }
             Section("Refresh") {
                 Picker("Fetch new data every", selection: minutes) {
                     Text("1 minute").tag(1)
@@ -64,6 +77,13 @@ struct SettingsView: View {
         }
         .formStyle(.grouped)
         .frame(width: 360)
+    }
+
+    private func saveGonkaKey(_ key: String) {
+        GonkaRouter.keychain.save(key)
+        gonkaKey = ""
+        gonkaSaved = GonkaRouter.readKey() != nil
+        Task { await store.refresh(force: true) }
     }
 
     /// `true` = the provider is shown; turning it off inserts it into the hidden set.
@@ -122,7 +142,7 @@ struct AboutView: View {
             bugCard
             licenseCard
             Divider()
-            Text("The remaining quota of your AI coding subscriptions — Claude, ChatGPT (Codex), Grok, OpenCode Go and GitHub Copilot — right in the menu bar. Read-only.")
+            Text("The remaining quota of your AI coding subscriptions — Claude, ChatGPT (Codex), Grok, OpenCode Go, GitHub Copilot and GonkaRouter credit — right in the menu bar. Read-only.")
                 .font(.footnote).foregroundColor(.secondary)
                 .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)

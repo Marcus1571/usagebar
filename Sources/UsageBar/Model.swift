@@ -1,7 +1,7 @@
 import Foundation
 
 enum Provider: String, CaseIterable, Sendable {
-    case claude, codex, grok, opencodeGo, copilot
+    case claude, codex, grok, opencodeGo, copilot, gonkaRouter
 
     var title: String {
         switch self {
@@ -10,6 +10,7 @@ enum Provider: String, CaseIterable, Sendable {
         case .grok: "Grok"
         case .opencodeGo: "OpenCode Go"
         case .copilot: "Copilot"
+        case .gonkaRouter: "GonkaRouter"
         }
     }
 
@@ -21,6 +22,7 @@ enum Provider: String, CaseIterable, Sendable {
         case .grok: "slash.circle"
         case .opencodeGo: "chevron.left.forwardslash.chevron.right"
         case .copilot: "airplane"
+        case .gonkaRouter: "dollarsign.circle"
         }
     }
 }
@@ -36,7 +38,12 @@ struct UsageWindow: Identifiable, Equatable, Sendable {
 struct Snapshot: Equatable, Sendable {
     var plan: String?
     var windows: [UsageWindow]
+    /// Prepaid credit left, in US dollars (pay-as-you-go providers with no quota windows).
+    var balance: Double? = nil
 }
+
+/// "$19.99" (cents only under $100, where they still matter).
+func moneyText(_ v: Double) -> String { String(format: v < 100 ? "$%.2f" : "$%.0f", v) }
 
 struct Failure: Error, Sendable {
     let message: String

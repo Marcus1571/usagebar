@@ -56,7 +56,12 @@ struct LabelView: View {
         let base: Color = dark ? .white : .black
         return HStack(spacing: 3) {
             Image(systemName: p.symbol).font(.system(size: 11, weight: .medium)).foregroundStyle(base)
-            if windows.isEmpty {
+            if windows.isEmpty, let balance = state?.snapshot?.balance {
+                Text(moneyText(balance))
+                    .font(.system(size: 12, weight: .semibold, design: .rounded)).monospacedDigit().fixedSize()
+                    .foregroundStyle(balance < 1 ? Color.red : base)
+                    .opacity(state?.error != nil ? 0.55 : 1)
+            } else if windows.isEmpty {
                 Text(state?.error != nil ? "!" : "–")
                     .font(.system(size: 11, weight: .semibold, design: .rounded)).fixedSize().foregroundStyle(state?.error != nil ? .orange : base.opacity(0.6))
             } else {
@@ -142,6 +147,7 @@ struct PopoverView: View {
                 }
             }
             if let snap = state?.snapshot {
+                if let balance = snap.balance { balanceRow(balance) }
                 ForEach(snap.windows) { windowRow($0) }
                 if let e = state?.error {
                     Label(e, systemImage: "exclamationmark.triangle").font(.caption2).foregroundStyle(.orange)
@@ -155,6 +161,16 @@ struct PopoverView: View {
         .padding(12)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(RoundedRectangle(cornerRadius: 12).fill(Color.primary.opacity(0.06)))
+    }
+
+    private func balanceRow(_ balance: Double) -> some View {
+        HStack(alignment: .firstTextBaseline) {
+            Text("Credit").font(.subheadline)
+            Spacer()
+            Text(moneyText(balance)).font(.title3.weight(.semibold)).monospacedDigit()
+                .foregroundStyle(balance < 1 ? .red : .primary)
+            Text("left").font(.caption).foregroundStyle(.secondary)
+        }
     }
 
     private func windowRow(_ w: UsageWindow) -> some View {
@@ -226,7 +242,8 @@ func labelKey(states: [Provider: ProviderState], showLeft: Bool, hidden: Set<Pro
     "s\(style)|" + shownProviders(states, hidden: hidden).map { p in
         let s = states[p]
         let w = (s?.snapshot?.windows ?? []).prefix(2).map { "\(Int((showLeft ? $0.leftPercent : $0.usedPercent).rounded()))/\($0.leftPercent <= 20 ? 2 : $0.leftPercent <= 40 ? 1 : 0)" }
-        return "\(w.joined(separator: ","))\(s?.error != nil ? "!" : "")"
+        let b = s?.snapshot?.balance.map { "$" + moneyText($0) } ?? ""
+        return "\(w.joined(separator: ","))\(b)\(s?.error != nil ? "!" : "")"
     }.joined(separator: "|")
 }
 

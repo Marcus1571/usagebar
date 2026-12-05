@@ -81,17 +81,27 @@ func selfTest() {
     check((try? Copilot.parse(Data(copilotPro.utf8)))?.windows.map(\.label) == ["Premium requests"], "copilot: unlimited chat skipped, premium shown")
     check((try? Copilot.parse(Data("{}".utf8))) == nil, "copilot: empty response is an error")
 
+    // GonkaRouter (2026-12-06, /api/me with an sk- key): prepaid USDT balance as a string, daily limit 0 = none
+    let gonka = #"{"balance":{"USDT":"19.9898561377985633"},"bonus_tokens":0,"remaining_tokens":4062978889,"usage":{"chat":{"daily_token_limit":0,"daily_token_used":983564,"monthly_cost":"0.00483914","monthly_requests":46,"monthly_token_used":983564}},"user":{"email":"x","id":1,"name":"x"}}"#
+    if let s = try? GonkaRouter.parse(Data(gonka.utf8)) {
+        check(s.windows.isEmpty, "gonkarouter: daily limit 0 is no window")
+        check(abs((s.balance ?? 0) - 19.98985) < 0.0001 && moneyText(s.balance!) == "$19.99", "gonkarouter: balance from string, $19.99")
+    } else { check(false, "gonkarouter: parses") }
+    let gonkaLimit = #"{"balance":{"USDT":"5"},"usage":{"chat":{"daily_token_limit":1000,"daily_token_used":250}}}"#
+    check((try? GonkaRouter.parse(Data(gonkaLimit.utf8)))?.windows.first?.usedPercent == 25, "gonkarouter: daily limit becomes a 25% window")
+    check((try? GonkaRouter.parse(Data("{}".utf8))) == nil, "gonkarouter: empty response is an error")
+
     // menu bar: a provider with no credentials is left out; a real error still shows
     var st: [Provider: ProviderState] = [:]
     st[.opencodeGo] = ProviderState(error: "Not signed in", notSignedIn: true)
     st[.grok] = ProviderState(error: "Grok billing returned HTTP 500")
-    check(shownProviders(st) == [.claude, .codex, .grok, .copilot], "label: not-signed-in provider hidden, failing one kept")
-    check(labelKey(states: st, showLeft: true).split(separator: "|", omittingEmptySubsequences: false).count == 5, "label key: hidden provider not counted")   // style prefix + 4 providers
+    check(shownProviders(st) == [.claude, .codex, .grok, .copilot, .gonkaRouter], "label: not-signed-in provider hidden, failing one kept")
+    check(labelKey(states: st, showLeft: true).split(separator: "|", omittingEmptySubsequences: false).count == 6, "label key: hidden provider not counted")   // style prefix + 5 providers
 
     // menu bar: a provider the user hid in the popover's gear menu is left out too
-    check(shownProviders(st, hidden: [.grok]) == [.claude, .codex, .copilot], "label: manually hidden provider left out")
-    check(labelKey(states: st, showLeft: true, hidden: [.grok]).split(separator: "|", omittingEmptySubsequences: false).count == 4,
-          "label key: membership changes with the hidden set")   // style prefix + 3 providers
+    check(shownProviders(st, hidden: [.grok]) == [.claude, .codex, .copilot, .gonkaRouter], "label: manually hidden provider left out")
+    check(labelKey(states: st, showLeft: true, hidden: [.grok]).split(separator: "|", omittingEmptySubsequences: false).count == 5,
+          "label key: membership changes with the hidden set")   // style prefix + 4 providers
     check(labelKey(states: st, showLeft: true, style: 4) != labelKey(states: st, showLeft: true, style: 3),
           "label key: changes with the style")
 
