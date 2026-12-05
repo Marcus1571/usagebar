@@ -6,14 +6,14 @@
     <description>Most recent UsageBar releases.</description>
     <language>en</language>
     <item>
-      <title>Version 0.12.0</title>
-      <pubDate>Tue, 17 Nov 2026 14:10:15 GMT</pubDate>
-      <sparkle:releaseNotesLink>https://github.com/Marcus1571/usagebar/releases/tag/v0.12.0</sparkle:releaseNotesLink>
-      <enclosure url="https://github.com/Marcus1571/usagebar/releases/download/v0.12.0/UsageBar-0.12.0.dmg"
-                 sparkle:version="1200"
-                 sparkle:shortVersionString="0.12.0"
-                 sparkle:edSignature="x704hn+6XbhWtW7ZKYP3Lnzk6qr4o9G4Z/EZvpfkgj9RD9JSHxiJkcibwZ1K84Am9Drbvt9gZYma3rMctZoYCg=="
-                 length="1658925"
+      <title>Version 0.13.0</title>
+      <pubDate>Sat, 05 Dec 2026 23:58:17 GMT</pubDate>
+      <sparkle:releaseNotesLink>https://github.com/Marcus1571/usagebar/releases/tag/v0.13.0</sparkle:releaseNotesLink>
+      <enclosure url="https://github.com/Marcus1571/usagebar/releases/download/v0.13.0/UsageBar-0.13.0.dmg"
+                 sparkle:version="1300"
+                 sparkle:shortVersionString="0.13.0"
+                 sparkle:edSignature="K4PPRuCt2ODEFxAYWulN43CysPTiNi2aVCkU+vW6edHAso/qv5I1oCj8tjPPh3mHvKM6JReO1w4yxHq5vOJQBw=="
+                 length="1440653"
                  type="application/octet-stream" />
       <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
     </item>
