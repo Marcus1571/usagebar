@@ -2,6 +2,17 @@
 
 Research log, newest first.
 
+## 2026-12-06: GonkaRouter
+
+Public docs (gonkarouter.io/docs) list only `/v1/messages`, `/v1/chat/completions` and
+`/v1/receipts/{id}`: no balance endpoint. Probing `api.gonkarouter.io` without a key: `/v1/me`,
+`/v1/balance`, `/v1/credits`, `/v1/usage`, `/v1/key` are 404; `/api/me` answers 401 "missing
+Authorization or x-api-key header". A third-party reverse-engineering repo (GONKAFARM) shows
+`/api/me` with the dashboard's JWT. Verified: it also accepts the `sk-` API key and returns
+`balance.USDT` (string), `remaining_tokens`, `usage.chat` (daily limit 0 on this account).
+No CLI holds the key, so it is pasted in Settings and kept in UsageBar's own Keychain item
+(operator decision). Verdict: adopted in 0.13.0.
+
 ## 2026-11-09: more providers
 
 Candidates checked against the read-only rules (method notes from CodexBar's public docs, then

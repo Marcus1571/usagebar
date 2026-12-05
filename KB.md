@@ -22,8 +22,17 @@ Exhaustive reference. The pitch, provider table and quick build steps are in
 | Report a Bug | ladybug button in the popover's footer (between ⓘ and Quit) opens the repo's GitHub Issues page in the default browser | `Views.swift`, `main.swift` |
 | Popover height | scrolls only when the cards are taller than the screen's visible height minus 120 pt | `Views.swift` |
 | Copilot windows | Premium requests, Chat, Completions, all monthly (`quota_reset_date_utc`); unlimited quotas and zero entitlements are skipped; plan "Free" when `access_type_sku` contains "free" | `Fetch.swift` |
+| GonkaRouter | prepaid credit shown as `$19.99` (cents only under $100), red below $1; a daily token limit, when the account has one (`daily_token_limit` > 0), is an extra window. [Details](#gonkarouter) | `Fetch.swift`, `Views.swift` |
 | Claude login | cached in memory until it expires; HTTP 401/403 clears it and shows "use Claude Code once" | `Fetch.swift` |
 | Grok renewal | when the token is stale, runs `grok models` at most once every 20 minutes | `Fetch.swift` |
+
+## GonkaRouter
+
+Pay-as-you-go, so there is no quota window: UsageBar shows the prepaid balance.
+
+- **Key:** pasted in Settings → GonkaRouter (SecureField, Save / Remove). Stored as a generic-password item, service `UsageBar`, account `gonkarouter-api-key`, in the login Keychain (`OwnKeychain` in `Fetch.swift`); read on every refresh, sent only to `api.gonkarouter.io`. Nothing is ever written into the repo or the app bundle. No key = "not signed in" (hidden from the bar and popover).
+- **Endpoint:** `GET https://api.gonkarouter.io/api/me`, `Authorization: Bearer sk-…`. Undocumented (it is the dashboard's own call; the public docs list no balance endpoint), verified with an `sk-` API key on 2026-12-06.
+- **Response:** `balance.USDT` (a decimal **string**, e.g. `"19.9898561377985633"`), `remaining_tokens`, `bonus_tokens`, `usage.chat.{daily_token_limit, daily_token_used, monthly_cost, monthly_requests, monthly_token_used}`, `user`. UsageBar reads `balance.USDT` and the daily limit/used pair only.
 
 ## Distribution and updates
 

@@ -15,10 +15,13 @@ reference: [KB.md](KB.md); state: [STATUS.md](STATUS.md).
 
 ## Rules
 
-- **Read-only, always.** Never write a token, a Keychain item or any provider config, and
+- **Read-only, always.** Never write a provider's token, Keychain item or config, and
   never refresh a provider's OAuth token: the official CLIs rotate refresh tokens and a
   second refresher signs them out. If a login is stale, tell the user (or let the CLI renew
-  itself) instead.
+  itself) instead. One exception (operator decision 2026-12-06): for a provider with no CLI
+  login (GonkaRouter), the user pastes an API key in Settings and UsageBar keeps it in its
+  **own** Keychain item (`OwnKeychain`, service `UsageBar`). Never a real key in the repo,
+  the self-tests or the DMG: this repo is public.
 - **Credentials go only to the provider's own host.** No telemetry, no third-party service.
 - **No dependencies, one module, plain `swiftc`** (`scripts/build-app.sh`). Do not introduce
   SwiftPM or an Xcode project: SwiftPM is broken on some Command Line Tools versions.
