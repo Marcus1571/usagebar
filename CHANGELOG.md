@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.13.0 - 2026-12-06
+
+- New: **GonkaRouter** provider: shows the prepaid credit (`$19.99`) in the menu bar and a "Credit … left" row in the popover; a daily token limit, if the account has one, becomes a normal percent window. Endpoint `api.gonkarouter.io/api/me` (undocumented; verified with an `sk-` key). Code: `Fetch.swift` adds `enum GonkaRouter` (fetch + parse; `balance.USDT` is a string) and `OwnKeychain`; `Model.swift` adds the `.gonkaRouter` case (symbol `dollarsign.circle`), `Snapshot.balance` and `moneyText`; `Views.swift` draws the balance in the label (only when a provider has no windows) and the card, and includes it in the label key; `main.swift --dump` prints it.
+- New: **Settings → GonkaRouter** key field (SecureField, Save / Remove). The key is stored in UsageBar's own Keychain item (service `UsageBar`, account `gonkarouter-api-key`) and sent only to `api.gonkarouter.io`; saving triggers a refresh. Code: `Settings.swift`.
+- Rule change: the read-only rule now reads "never write a **provider's** token, Keychain item or config"; UsageBar may keep its own Keychain item for providers with no CLI login (`AGENTS.md`, README).
+- SelfTest: GonkaRouter parse from the real 2026-12-06 shape (identity removed): string balance, daily limit 0 = no window, a set limit → 25 % window, empty response is an error; label-membership checks updated for six providers.
+- About tagline mentions GonkaRouter credit.
+
 ## 0.12.0 - 2026-11-17
 
 - New: **About page redesigned to the card style** (the heat-warning panel design language, NeverSleep 0.15.0 pattern): icon header (icon 52 pt + name + version, leading-aligned), ♥ **Support UsageBar** card (QR + tier buttons + link + caption), 🐞 **Report a Bug** card, 📄 **License & code** card; tagline as the footer. Code: `Settings.swift` AboutView rewritten with the shared `card()` builder; the old flat `supportSection`/`bugSection` blocks are gone. Content unchanged.
