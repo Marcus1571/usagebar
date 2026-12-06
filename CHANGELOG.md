@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.13.1 - 2026-12-06
+
+- Fix: the GonkaRouter glyph is now an eye (`eye` SF Symbol, after GonkaRouter's own eye branding) instead of `dollarsign.circle`: a dollar glyph right before a "$19.99" amount said the same thing twice. Code: `Model.swift` `Provider.symbol`. No behavior change.
+
 ## 0.13.0 - 2026-12-06
 
 - New: **GonkaRouter** provider: shows the prepaid credit (`$19.99`) in the menu bar and a "Credit … left" row in the popover; a daily token limit, if the account has one, becomes a normal percent window. Endpoint `api.gonkarouter.io/api/me` (undocumented; verified with an `sk-` key). Code: `Fetch.swift` adds `enum GonkaRouter` (fetch + parse; `balance.USDT` is a string) and `OwnKeychain`; `Model.swift` adds the `.gonkaRouter` case (symbol `dollarsign.circle`), `Snapshot.balance` and `moneyText`; `Views.swift` draws the balance in the label (only when a provider has no windows) and the card, and includes it in the label key; `main.swift --dump` prints it.
