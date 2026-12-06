@@ -1,6 +1,6 @@
 # STATUS
 
-**0.13.0** (2026-12-06): GonkaRouter provider (prepaid credit, key pasted in Settings, kept in UsageBar's own Keychain item). Six providers now.
+**0.13.1** (2026-12-06): GonkaRouter glyph is an eye. **0.13.0** (same day): GonkaRouter provider (prepaid credit, key pasted in Settings, kept in UsageBar's own Keychain item). Six providers now.
 
 **0.12.0 released** (2026-11-17): About page redesigned to the heat-warning panel card style (icon header 52 pt + ♥ Support / 🐞 Report a Bug / 📄 License & code cards + tagline footer). Full sequence, released, installed to ~/Applications. E2E: built + launched.
 
