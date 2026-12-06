@@ -22,7 +22,7 @@ enum Provider: String, CaseIterable, Sendable {
         case .grok: "slash.circle"
         case .opencodeGo: "chevron.left.forwardslash.chevron.right"
         case .copilot: "airplane"
-        case .gonkaRouter: "dollarsign.circle"
+        case .gonkaRouter: "eye"
         }
     }
 }
