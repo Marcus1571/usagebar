@@ -24,6 +24,7 @@ Exhaustive reference. The pitch, provider table and quick build steps are in
 | Copilot windows | Premium requests, Chat, Completions, all monthly (`quota_reset_date_utc`); unlimited quotas and zero entitlements are skipped; plan "Free" when `access_type_sku` contains "free" | `Fetch.swift` |
 | GonkaRouter | prepaid credit shown as `$19.99` (cents only under $100), red below $1; a daily token limit, when the account has one (`daily_token_limit` > 0), is an extra window. [Details](#gonkarouter) | `Fetch.swift`, `Views.swift` |
 | Claude login | cached in memory until it expires; HTTP 401/403 clears it and shows "use Claude Code once" | `Fetch.swift` |
+| Claude Pro (second login) | a second Claude Code account shown as its own provider. [Details](#claude-pro-second-login) | `Fetch.swift`, `Model.swift` |
 | Grok renewal | when the token is stale, runs `grok models` at most once every 20 minutes | `Fetch.swift` |
 
 ## GonkaRouter
@@ -33,6 +34,15 @@ Pay-as-you-go, so there is no quota window: UsageBar shows the prepaid balance.
 - **Key:** pasted in Settings → GonkaRouter (SecureField, Save / Remove). Stored as a generic-password item, service `UsageBar`, account `gonkarouter-api-key`, in the login Keychain (`OwnKeychain` in `Fetch.swift`); read on every refresh, sent only to `api.gonkarouter.io`. Nothing is ever written into the repo or the app bundle. No key = "not signed in" (hidden from the bar and popover).
 - **Endpoint:** `GET https://api.gonkarouter.io/api/me`, `Authorization: Bearer sk-…`. Undocumented (it is the dashboard's own call; the public docs list no balance endpoint), verified with an `sk-` API key on 2026-12-06.
 - **Response:** `balance.USDT` (a decimal **string**, e.g. `"19.9898561377985633"`), `remaining_tokens`, `bonus_tokens`, `usage.chat.{daily_token_limit, daily_token_used, monthly_cost, monthly_requests, monthly_token_used}`, `user`. UsageBar reads `balance.USDT` and the daily limit/used pair only.
+
+## Claude Pro (second login)
+
+Since 0.14.0 the default Claude Code login is the Team seat and the personal Pro plan can stay visible next to it.
+
+- **Sign in once:** `CLAUDE_CONFIG_DIR="$HOME/.claude-pro" claude`, then `/login` with the Pro account. Use exactly that path (no trailing slash): Claude Code hashes the variable's literal value.
+- **Where Claude Code keeps it:** Keychain service `Claude Code-credentials-` + the first 8 hex digits of sha256 of the `CLAUDE_CONFIG_DIR` value (the default login has no suffix); fallback file `<dir>/.credentials.json`. Read from Claude Code 2.1.332's bundled source (`$4()`); if a future Claude Code changes the scheme, the provider just shows as not signed in.
+- **Same rules as the default login:** read-only, same endpoint and headers, own in-memory credential cache, hidden when there is no login. The card shows the plan from that login's `subscriptionType`.
+- **When Pro ends:** sign out in that config dir or delete the Keychain item; the provider disappears by itself.
 
 ## Distribution and updates
 

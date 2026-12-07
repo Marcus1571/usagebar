@@ -27,6 +27,7 @@ UsageBar **never writes** a provider's token, Keychain item or config. The offic
 | Provider | Credentials read | Endpoint called |
 |---|---|---|
 | Claude | Keychain item `Claude Code-credentials` (fallback: `~/.claude/.credentials.json`) | `api.anthropic.com/api/oauth/usage` |
+| Claude Pro (a [second Claude login](KB.md#claude-pro-second-login)) | Keychain item `Claude Code-credentials-<hash>` of the `CLAUDE_CONFIG_DIR="$HOME/.claude-pro"` login | `api.anthropic.com/api/oauth/usage` |
 | Codex / ChatGPT | `~/.codex/auth.json` | `chatgpt.com/backend-api/wham/usage` |
 | Grok | `~/.grok/auth.json` | `cli-chat-proxy.grok.com/v1/billing` |
 | OpenCode Go | `~/.local/share/opencode/auth.json` (`opencode auth login`) | `opencode.ai/zen/go/v1/usage` |
