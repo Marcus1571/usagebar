@@ -42,6 +42,10 @@ func selfTest() {
     check(Claude.parseCreds(creds)?.plan == "Max 5x", "claude creds: plan prettified")
     check(Claude.parseCreds(Data(creds.utf8).map { String(format: "%02x", $0) }.joined())?.token == "tok", "claude creds: hex")
     check(Claude.parseCreds("not json") == nil, "claude creds: garbage is nil")
+    // second login: Keychain service suffixed with sha256(CLAUDE_CONFIG_DIR)[:8], as Claude Code 2.1.332 does
+    check(Claude.Account(configDir: "/Users/x/.claude-pro").service == "Claude Code-credentials-" + sha256Hex("/Users/x/.claude-pro").prefix(8), "claude second login: keychain service suffix")
+    check(sha256Hex("abc").hasPrefix("ba7816bf"), "sha256Hex: known vector")
+    check(Claude.main.service == "Claude Code-credentials" && Claude.main.file.hasSuffix("/.claude/.credentials.json"), "claude: default login unchanged")
 
     // Codex: a Go plan has ONE 30-day window and no secondary
     let codex = #"{"plan_type":"go","rate_limit":{"primary_window":{"used_percent":0,"limit_window_seconds":2592000,"reset_after_seconds":2592000,"reset_at":1795351457},"secondary_window":null}}"#
@@ -95,6 +99,7 @@ func selfTest() {
     var st: [Provider: ProviderState] = [:]
     st[.opencodeGo] = ProviderState(error: "Not signed in", notSignedIn: true)
     st[.grok] = ProviderState(error: "Grok billing returned HTTP 500")
+    st[.claudePro] = ProviderState(error: "Not signed in", notSignedIn: true)
     check(shownProviders(st) == [.claude, .codex, .grok, .copilot, .gonkaRouter], "label: not-signed-in provider hidden, failing one kept")
     check(labelKey(states: st, showLeft: true).split(separator: "|", omittingEmptySubsequences: false).count == 6, "label key: hidden provider not counted")   // style prefix + 5 providers
 
