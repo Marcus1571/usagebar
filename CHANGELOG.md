@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.14.0 - 2026-12-07
+
+- New: **Claude Pro**, a second Claude account next to the default one. The default Claude Code login is now the Hedgebase Team seat (shown as "Claude (Team)"); the personal Pro plan can be kept signed in as a second login made with `CLAUDE_CONFIG_DIR="$HOME/.claude-pro" claude`, and UsageBar shows its quota as its own provider (symbol `asterisk.circle`). Read-only like the first: Claude Code keeps that login in Keychain service `Claude Code-credentials-<first 8 hex of sha256(config dir)>` (verified in Claude Code 2.1.332's source; fallback file `~/.claude-pro/.credentials.json`). With no such login it stays hidden, as any signed-out provider. Code: `Fetch.swift` turns `Claude` into a per-account fetch (`Claude.Account`: Keychain service, fallback file, sign-in hint, own credential cache; `Claude.main` unchanged, `Claude.pro` new) and adds `sha256Hex` (CryptoKit, a system framework); `Model.swift` adds the `.claudePro` case.
+- SelfTest: the second login's Keychain service suffix, a SHA-256 known vector, the default login's service and file unchanged; label-membership checks include the new provider.
+
 ## 0.13.1 - 2026-12-06
 
 - Fix: the GonkaRouter glyph is now an eye (`eye` SF Symbol, after GonkaRouter's own eye branding) instead of `dollarsign.circle`: a dollar glyph right before a "$19.99" amount said the same thing twice. Code: `Model.swift` `Provider.symbol`. No behavior change.
