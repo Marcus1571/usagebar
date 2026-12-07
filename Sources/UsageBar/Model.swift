@@ -1,11 +1,12 @@
 import Foundation
 
 enum Provider: String, CaseIterable, Sendable {
-    case claude, codex, grok, opencodeGo, copilot, gonkaRouter
+    case claude, claudePro, codex, grok, opencodeGo, copilot, gonkaRouter
 
     var title: String {
         switch self {
         case .claude: "Claude"
+        case .claudePro: "Claude Pro"
         case .codex: "Codex"
         case .grok: "Grok"
         case .opencodeGo: "OpenCode Go"
@@ -18,6 +19,7 @@ enum Provider: String, CaseIterable, Sendable {
     var symbol: String {
         switch self {
         case .claude: "asterisk"
+        case .claudePro: "asterisk.circle"
         case .codex: "terminal"
         case .grok: "slash.circle"
         case .opencodeGo: "chevron.left.forwardslash.chevron.right"

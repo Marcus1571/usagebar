@@ -1,4 +1,5 @@
 import Foundation
+import CryptoKit
 import Security
 
 // READ-ONLY by design: this file never writes a provider's token, Keychain item or config.
@@ -106,21 +107,37 @@ enum Claude {
 
     struct Creds { var token: String; var expiresAt: Date?; var plan: String? }
 
-    /// The login is cached in memory until it expires, so the `security` subprocess is not spawned every refresh.
-    private static let cache = CredCache()
+    /// One Claude Code login. `configDir` nil is the default one; otherwise the login made with
+    /// `CLAUDE_CONFIG_DIR=<configDir> claude`, which Claude Code keeps under a Keychain service suffixed
+    /// with the first 8 hex of sha256(configDir) (checked in Claude Code 2.1.332).
+    struct Account: Sendable {
+        let service: String, file: String, signIn: String
+        /// The login is cached in memory until it expires, so the `security` subprocess is not spawned every refresh.
+        let cache = CredCache()
+        init(configDir: String?) {
+            let dir = configDir ?? NSHomeDirectory() + "/.claude"
+            service = "Claude Code-credentials" + (configDir.map { "-" + sha256Hex($0).prefix(8) } ?? "")
+            file = dir + "/.credentials.json"
+            signIn = configDir.map { "Not signed in: run `CLAUDE_CONFIG_DIR=\"\($0)\" claude` once" } ?? "Not signed in: run `claude` once"
+        }
+    }
+    static let main = Account(configDir: nil)
+    /// Second login: the personal Pro plan next to the default (Team) one.
+    static let pro = Account(configDir: NSHomeDirectory() + "/.claude-pro")
 
-    static func fetch() async throws -> Snapshot {
+    static func fetch(_ a: Account) async throws -> Snapshot {
+        let cache = a.cache
         var cached = true
         var creds = await cache.get()
-        if creds == nil { creds = await readCreds(); cached = false }
-        guard var c = creds else { throw Failure("Not signed in: run `claude` once", notSignedIn: true) }
+        if creds == nil { creds = await readCreds(a); cached = false }
+        guard var c = creds else { throw Failure(a.signIn, notSignedIn: true) }
         if let exp = c.expiresAt, exp < Date() {
             // the cached one ran out: the CLI may have renewed the login since
-            guard cached, let fresh = await readCreds(), (fresh.expiresAt ?? .distantFuture) > Date() else { await cache.clear(); throw Failure(staleMessage) }
+            guard cached, let fresh = await readCreds(a), (fresh.expiresAt ?? .distantFuture) > Date() else { await cache.clear(); throw Failure(staleMessage) }
             c = fresh; cached = false
         }
         var (status, data) = try await Http.get(url, headers(c))
-        if cached, status == 401 || status == 403, let fresh = await readCreds() {   // rotated login: retry once
+        if cached, status == 401 || status == 403, let fresh = await readCreds(a) {   // rotated login: retry once
             c = fresh
             (status, data) = try await Http.get(url, headers(c))
         }
@@ -137,10 +154,10 @@ enum Claude {
     }
 
     /// Keychain first (that is Claude Code's live login); the file is only a fallback.
-    static func readCreds() async -> Creds? {
-        if let raw = await Shell.run("/usr/bin/security", ["find-generic-password", "-s", "Claude Code-credentials", "-w"]),
+    static func readCreds(_ a: Account) async -> Creds? {
+        if let raw = await Shell.run("/usr/bin/security", ["find-generic-password", "-s", a.service, "-w"]),
            let c = parseCreds(raw) { return c }
-        if let d = FileManager.default.contents(atPath: NSHomeDirectory() + "/.claude/.credentials.json"),
+        if let d = FileManager.default.contents(atPath: a.file),
            let c = parseCreds(String(decoding: d, as: UTF8.self)) { return c }
         return nil
     }
@@ -441,6 +458,8 @@ enum GonkaRouter {
     }
 }
 
+func sha256Hex(_ s: String) -> String { SHA256.hash(data: Data(s.utf8)).map { String(format: "%02x", $0) }.joined() }
+
 /// "max_5x" -> "Max 5x" (only the first letter of each word, so "5x" is not turned into "5X").
 func prettyPlan(_ raw: String) -> String {
     raw.split(whereSeparator: { $0 == "_" || $0 == " " })
@@ -450,7 +469,8 @@ func prettyPlan(_ raw: String) -> String {
 
 func fetch(_ p: Provider) async throws -> Snapshot {
     switch p {
-    case .claude: try await Claude.fetch()
+    case .claude: try await Claude.fetch(Claude.main)
+    case .claudePro: try await Claude.fetch(Claude.pro)
     case .codex: try await Codex.fetch()
     case .grok: try await Grok.fetch()
     case .opencodeGo: try await OpenCodeGo.fetch()
