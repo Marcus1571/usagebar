@@ -1,5 +1,7 @@
 # STATUS
 
+**History rewritten (2026-12-28):** commit author/committer emails in the whole public history changed from the personal Gmail address to the GitHub noreply address (`git filter-repo --mailmap`), force-pushed `main` + all tags; trees unchanged, releases and appcast intact. **Every commit hash recorded before 2026-12-28 in these docs is now stale** (pre-rewrite mirror backup on the Mac: `~/Backups/git-rewrite-2026-12-28/usagebar.git`). Any other clone must be re-synced (`git fetch --force --tags && git reset --hard origin/main`), never merged. GitHub may still serve old commits by hash until its own cleanup.
+
 **0.14.0** (2026-12-07): Claude Pro, a second Claude Code login (`CLAUDE_CONFIG_DIR="$HOME/.claude-pro"`) shown next to the default one, which is now the Team seat. Seven providers.
 
 **0.13.1** (2026-12-06): GonkaRouter glyph is an eye. **0.13.0** (same day): GonkaRouter provider (prepaid credit, key pasted in Settings, kept in UsageBar's own Keychain item). Six providers now.
